@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: delivery-service-api
+    name: SwiftRider-Backend
     env: node
     plan: free
     buildCommand: "npm install"
