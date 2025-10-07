@@ -1,6 +1,6 @@
 const Delivery = require('../models/Delivery');
 const User = require('../models/User');
-const notify = require('../utils/notificationService'); // 👈 new service
+const notify = require('../utils/notificationService');
 
 // Customer creates delivery request
 exports.createRequest = async (req, res) => {
@@ -14,7 +14,6 @@ exports.createRequest = async (req, res) => {
       cost,
     });
 
-    // Optionally notify riders (mock broadcast)
     console.log(`📦 New delivery created: ${delivery._id}`);
     res.status(201).json(delivery);
   } catch (err) {
@@ -46,8 +45,7 @@ exports.acceptDelivery = async (req, res) => {
     delivery.riderId = req.user.userId;
     await delivery.save();
 
-    // Notify customer
-    notify.notifyUser(
+    await notify.notifyUser(
       delivery.customerId,
       'Delivery Accepted',
       `Your delivery ${delivery._id} has been accepted by a rider.`
@@ -73,15 +71,18 @@ exports.markInProgress = async (req, res) => {
     delivery.status = 'in-progress';
     await delivery.save();
 
-    // Notify customer
-    notify.notifyUser(
+    // Notify customer immediately via SendGrid
+    await notify.notifyUser(
       delivery.customerId,
-      'Package Picked Up',
-      `Your package ${delivery._id} has been picked up by the rider.`
+      'Delivery In Progress',
+      `Your package (${delivery._id}) is now in transit. The rider is on the way.`
     );
+
+    console.log(`📧 Notification sent for delivery ${delivery._id} (in-progress)`);
 
     res.json(delivery);
   } catch (err) {
+    console.error("In-progress error:", err);
     res.status(500).json({ message: err.message });
   }
 };
@@ -100,15 +101,15 @@ exports.markCompleted = async (req, res) => {
     delivery.status = 'completed';
     await delivery.save();
 
-    // Notify customer
-    notify.notifyUser(
+    await notify.notifyUser(
       delivery.customerId,
       'Package Delivered',
-      `Your package ${delivery._id} has been delivered successfully.`
+      `Your package (${delivery._id}) has been delivered successfully. Thank you for using SwiftRider!`
     );
 
     res.json(delivery);
   } catch (err) {
+    console.error("Completion error:", err);
     res.status(500).json({ message: err.message });
   }
 };
@@ -125,8 +126,7 @@ exports.updateStatus = async (req, res) => {
     const delivery = await Delivery.findByIdAndUpdate(id, { status }, { new: true }).populate('customerId');
     if (!delivery) return res.status(404).json({ message: 'Not found' });
 
-    // Notify customer
-    notify.notifyUser(
+    await notify.notifyUser(
       delivery.customerId,
       'Delivery Status Update',
       `Your delivery ${delivery._id} is now marked as ${status}.`
@@ -158,14 +158,13 @@ exports.getByRider = async (req, res) => {
   }
 };
 
-// Customer (or rider/admin) polls delivery tracking info
+// Track delivery
 exports.trackDelivery = async (req, res) => {
   try {
     const { id } = req.params;
     const delivery = await Delivery.findById(id).populate('riderId', 'fullName location');
     if (!delivery) return res.status(404).json({ message: 'Delivery not found' });
 
-    // Only customer, rider, or admin can track
     if (
       req.user.role !== 'admin' &&
       req.user.userId !== String(delivery.customerId) &&
@@ -181,7 +180,7 @@ exports.trackDelivery = async (req, res) => {
         ? {
             id: delivery.riderId._id,
             name: delivery.riderId.fullName,
-            location: delivery.riderId.location
+            location: delivery.riderId.location,
           }
         : null,
     });
