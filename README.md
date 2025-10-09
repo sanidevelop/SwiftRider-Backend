@@ -218,27 +218,60 @@ If SendGrid API key is not provided, emails are logged in the console.
 
 ---
 
-## 🧾 Database Schema Overview
+## 🧾 Database Schema (Diagram + Seed Files)
 
-| Collection | Fields |
-|-------------|--------|
-| **Users** | fullName, email, password, role, location |
-| **Deliveries** | customerId, riderId, pickup, dropoff, status, cost, paymentStatus |
-| **Payments** | deliveryId, customerId, amount, status |
+### ER Diagram
+```mermaid
+erDiagram
+    USER {
+        string _id
+        string fullName
+        string email
+        string password
+        string role
+        object location
+    }
 
-**Relationship Diagram**
+    DELIVERY {
+        string _id
+        string customerId
+        string riderId
+        object pickup
+        object dropoff
+        string status
+        number cost
+        string paymentStatus
+    }
+
+    PAYMENT {
+        string _id
+        string deliveryId
+        string customerId
+        number amount
+        string status
+    }
+
+    USER ||--o{ DELIVERY : "creates"
+    USER ||--o{ PAYMENT : "makes"
+    DELIVERY ||--|{ PAYMENT : "linked to"
 ```
-User ───< Payment ───< Delivery
+
+### Seed File
+Run this command to populate the database with sample data:
+```bash
+node seeds/seed.js
 ```
 
 ---
 
 ## 🧪 Testing with Postman
 
-1. Import the Postman collection: `https://sanijonathanenemona.postman.co/workspace/Sani-Jonathan-Enemona's-Workspa~b842ef05-1f0c-4985-8928-57c9c9a1bd51/collection/46156548-c8d697ef-f053-4351-89af-2184abe983e0?action=share&source=copy-link&creator=46156548`
-2. Set an environment variable:  
+1. Import the Postman collection:  
+   [SwiftRider Postman Documentation](https://sanijonathanenemona.postman.co/workspace/Sani-Jonathan-Enemona's-Workspa~b842ef05-1f0c-4985-8928-57c9c9a1bd51/collection/46156548-c8d697ef-f053-4351-89af-2184abe983e0?action=share&source=copy-link&creator=46156548)
+2. Set environment variable:  
    `baseUrl = https://swiftrider-backend.onrender.com`
-3. Add `Authorization: Bearer <token>` header after logging in.
+3. Add Authorization header:  
+   `Authorization: Bearer <token>`
 
 ---
 
@@ -246,13 +279,13 @@ User ───< Payment ───< Delivery
 
 **Steps:**
 1. Push your code to GitHub.
-2. Create a **new web service** on [Render.com](https://render.com).
-3. Connect your repo.
-4. Under **Environment → Environment Variables**, add everything from `.env`.
+2. Create a new web service on [Render.com](https://render.com).
+3. Connect your repository.
+4. Add environment variables under **Environment → Environment Variables**.
 5. Set:
-   - **Build Command:** `npm install`
-   - **Start Command:** `npm start`
-6. Deploy and copy your Render live URL.
+   - Build Command: `npm install`
+   - Start Command: `npm start`
+6. Deploy and copy your live URL.
 
 ---
 
@@ -261,7 +294,7 @@ User ───< Payment ───< Delivery
 Developed by **Sani Jonathan Enemona**  
 Backend Capstone Project — *KodeCamp*  
 
-📧 [sanij667@gmail.com@gmail.com](mailto:sanij667@gmail.com)  
+📧 [sanij667@gmail.com](mailto:sanij667@gmail.com)  
 🌐 [GitHub: @sanidevelop](https://github.com/sanidevelop)
 
 ---
